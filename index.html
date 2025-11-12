@@ -1,0 +1,1083 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Собери автомобиль</title>
+
+  <style>
+    html {
+      overflow-x: hidden;
+    }
+
+    body {
+      font-family: Arial, sans-serif;
+      text-align: center;
+      background: #d9dbdc;
+      overflow-x: hidden;
+    }
+
+    /* Тексты */
+    h1 {
+      margin-top: 80px;
+      transition: opacity 0.5s ease;
+    }
+
+    h1.hidden {
+      opacity: 0;
+    }
+
+    .subtitle {
+      font-size: 16px;
+      color: #555;
+      margin-top: 3px;
+      margin-bottom: 30px;
+      font-weight: normal;
+    }
+
+    .subtitle.hidden {
+      opacity: 0;
+      transition: opacity 0.5s ease;
+    }
+
+    #message {
+      margin-top: 20px;
+      color: #007bff;
+      height: 24px;
+    }
+
+    .auto-hide {
+      opacity: 1;
+      animation: fadeOut 1s ease forwards;
+    }
+
+    @keyframes fadeOut {
+      0%, 70% {
+        opacity: 1;
+      }
+      100% {
+        opacity: 0;
+      }
+    }
+
+    /* Машина */
+    .car-wrapper {
+      overflow: hidden;
+      position: relative;
+      display: inline-block;
+      width: 100%;
+      max-width: 750px;
+      margin: 0 auto;
+      text-align: center;
+    }
+
+    .car-part {
+      cursor: pointer;
+      transition: transform 1s ease, opacity 0.5s ease;
+      transform-origin: center;
+    }
+
+    .car-part:focus {
+      outline: none;
+    }
+
+    .car-part:focus-visible {
+      outline: 2px solid black;
+      outline-offset: 2px;
+      border-radius: 2px;
+    }
+
+    .car-part:hover {
+      transform: scale(1.04);
+    }
+
+    #carWrapper {
+      transition: transform 5.8s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.6s ease-in-out 0.9s;
+    }
+
+    #carWrapper.move-right {
+      transform: translateX(200vw);
+      opacity: 0;
+    }
+
+    #carWrapper.returning {
+      transition: transform 1.2s ease, opacity 0.3s ease;
+    }
+
+    #carSvg {
+      width: 100%;
+      height: auto;
+      overflow: visible;
+    }
+
+    /* Финальный блок */
+    #congrats {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 10000;
+      pointer-events: none;
+    }
+
+    /* Финальная надпись */
+    .congrats-content {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 16px;
+      text-align: center;
+      max-width: 90vw;
+    }
+
+    .congrats-title {
+      font-size: 2.2em;
+      font-weight: bold;
+      background: linear-gradient(90deg, #ffdd00, #ff8800, #ff44aa, #8800ff, #44ffff);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      text-rendering: optimizeLegibility;
+      backface-visibility: hidden;
+      will-change: transform, opacity;
+      opacity: 0;
+      transform: translateX(-100vw);
+      transition: transform 800ms ease, opacity 800ms ease;
+    }
+
+    /* Якубович */
+    .congrats-image {
+      max-width: min(60vw, 400px);
+      max-height: 60vh;
+      width: auto;
+      height: auto;
+      border-radius: 12px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
+
+      opacity: 0;
+      transform: translateY(20vh);
+      transition: transform 2s ease, opacity 0.8s ease;
+    }
+
+    /* Кнопка перехода в корзину */
+    .congrats-button {
+      padding: 16px 32px;
+      font-size: 1.2em;
+      font-weight: bold;
+      color: white;
+      background: linear-gradient(90deg, #ffdd00, #ff8800, #ff44aa, #8800ff, #44ffff);
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3);
+      transition: transform 0.2s ease, box-shadow 0.2s ease, opacity 0.8s ease;
+
+      opacity: 0;
+      transform: scale(0.8);
+      pointer-events: none;
+    }
+
+    .congrats-button:hover {
+      transform: scale(1.05);
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.4);
+    }
+
+    .congrats-button:active {
+      transform: scale(0.98);
+    }
+
+    #congrats.slide-in .congrats-title {
+      opacity: 1 !important;
+      transform: translateX(0) !important;
+    }
+
+    #congrats.title-finished .congrats-image {
+      opacity: 1 !important;
+      transform: translateY(0) !important;
+    }
+
+    #congrats.image-finished .congrats-button {
+      opacity: 1 !important;
+      transform: scale(1) !important;
+      pointer-events: auto !important;
+    }
+
+    /* Спиннер */
+    #loadingOverlay {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background-color: rgba(0, 0, 0, 0.4);
+      z-index: 9999;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.3s ease;
+    }
+
+    #loadingOverlay.visible {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .loading-text {
+      margin-top: 16px;
+      color: white;
+      font-size: 18px;
+      font-weight: 500;
+      text-shadow: 0 0 4px rgba(0, 0, 0, 0.3);
+    }
+
+    /* Адаптив и доступность анимаций */
+    @media (max-width: 480px) {
+      .congrats-title {
+        font-size: 1.6rem;
+      }
+
+      .congrats-image {
+        max-width: 90vw;
+        max-height: 50vh;
+      }
+
+      .congrats-button {
+        font-size: 1rem;
+        padding: 12px 24px;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .congrats-title, .congrats-image, .congrats-button {
+        transition: none;
+        transform: none;
+        opacity: 1;
+        pointer-events: auto;
+      }
+    }
+
+    /* Счетчик */
+    .cart-summary {
+      margin: 20px auto 40px;
+      padding: 10px 16px;
+      max-width: 600px;
+      background: #ffffff;
+      border-radius: 12px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 12px;
+      font-weight: bold;
+      color: #333;
+      font-size: 0.9rem;
+      transition: opacity 0.3s ease, transform 0.3s ease;
+    }
+
+    .cart-summary.hidden {
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(-10px);
+    }
+
+    .cart-item {
+      background: #f0f4f7;
+      padding: 6px 12px;
+      border-radius: 8px;
+      min-width: 70px;
+      flex: 0 1 auto;
+      text-align: center;
+      transition: transform 0.2s, background 0.2s;
+      white-space: nowrap;
+    }
+
+    .cart-item span.count {
+      color: #007bff;
+    }
+
+    .cart-item.updated {
+      transform: scale(1.1);
+      background: #d0ebff;
+      animation: resetUpdate 0.6s ease forwards;
+    }
+
+    @keyframes resetUpdate {
+      0% {
+        transform: scale(1.1);
+        background: #d0ebff;
+      }
+
+      70% {
+        transform: scale(1.05); /* немного сбавляем эффект в середине */
+        background: #a6d8ff; /* промежуточный цвет */
+      }
+
+      100% {
+        transform: scale(1);
+        background: #f0f4f7;
+      }
+    }
+
+    /* Адаптив для мобильных */
+    @media (max-width: 480px) {
+      .cart-summary {
+        width: 90%;
+        font-size: 0.8rem;
+      }
+
+      .cart-item {
+        min-width: 60px;
+        padding: 4px 8px;
+      }
+    }
+
+    /* Шестеренки */
+    .loader {
+      width: 60px;
+      height: 40px;
+      position: relative;
+      display: inline-block;
+      --base-color: #FFFFFF;
+    }
+
+    .loader::before {
+      content: '';
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      background-color: #6d7073;
+      background-image: radial-gradient(circle 8px at 18px 18px, var(--base-color) 100%, transparent 0),
+      radial-gradient(circle 4px at 18px 0px, var(--base-color) 100%, transparent 0),
+      radial-gradient(circle 4px at 0px 18px, var(--base-color) 100%, transparent 0),
+      radial-gradient(circle 4px at 36px 18px, var(--base-color) 100%, transparent 0),
+      radial-gradient(circle 4px at 18px 36px, var(--base-color) 100%, transparent 0),
+      radial-gradient(circle 4px at 30px 5px, var(--base-color) 100%, transparent 0),
+      radial-gradient(circle 4px at 30px 30px, var(--base-color) 100%, transparent 0),
+      radial-gradient(circle 4px at 5px 30px, var(--base-color) 100%, transparent 0),
+      radial-gradient(circle 4px at 5px 5px, var(--base-color) 100%, transparent 0);
+      background-repeat: no-repeat;
+      box-sizing: border-box;
+      animation: rotationBack 3s linear infinite;
+    }
+
+    .loader::after {
+      content: '';
+      position: absolute;
+      left: 35px;
+      top: 15px;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background-color: #6d7073;
+      background-image: radial-gradient(circle 5px at 12px 12px, var(--base-color) 100%, transparent 0),
+      radial-gradient(circle 2.5px at 12px 0px, var(--base-color) 100%, transparent 0),
+      radial-gradient(circle 2.5px at 0px 12px, var(--base-color) 100%, transparent 0),
+      radial-gradient(circle 2.5px at 24px 12px, var(--base-color) 100%, transparent 0),
+      radial-gradient(circle 2.5px at 12px 24px, var(--base-color) 100%, transparent 0),
+      radial-gradient(circle 2.5px at 20px 3px, var(--base-color) 100%, transparent 0),
+      radial-gradient(circle 2.5px at 20px 20px, var(--base-color) 100%, transparent 0),
+      radial-gradient(circle 2.5px at 3px 20px, var(--base-color) 100%, transparent 0),
+      radial-gradient(circle 2.5px at 3px 3px, var(--base-color) 100%, transparent 0);
+      background-repeat: no-repeat;
+      box-sizing: border-box;
+      animation: rotationBack 4s linear infinite reverse;
+    }
+
+    @keyframes rotationBack {
+      0% {
+        transform: rotate(0deg);
+      }
+      100% {
+        transform: rotate(-360deg);
+      }
+    }
+
+    /* Свет фары */
+    #headlight.headlight-on {
+      filter: url(#headlightGlow);
+      transition: fill 120ms ease, filter 120ms ease;
+      fill: #fffbd1 !important; 
+    }
+
+    .headlight-beam.beam-on {
+      opacity: 1;
+      transform-box: fill-box;
+      transform-origin: 0% 50%;
+      animation: beamPulse 650ms ease-in-out forwards, beamSway 1200ms ease-in-out 1;
+    }
+
+    @keyframes beamPulse {
+      0% {
+        opacity: 0;
+        transform: scaleX(0.85);
+      }
+      50% {
+        opacity: 1;
+        transform: scaleX(1.15);
+      }
+      100% {
+        opacity: 0.9;
+        transform: scaleX(1.05);
+      }
+    }
+
+    @keyframes beamSway {
+      0% {
+        transform: rotate(-2deg) scaleX(1.0);
+      }
+      50% {
+        transform: rotate(2deg) scaleX(1.0);
+      }
+      100% {
+        transform: rotate(0deg) scaleX(1.0);
+      }
+    }
+
+    /* Вспышка от фары */
+    #flashOverlay {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      opacity: 0;
+      background: radial-gradient(circle at 80% 45%, rgba(255, 255, 255, 0.85), rgba(255, 255, 255, 0.35) 18%, rgba(255, 255, 255, 0.08) 42%, rgba(255, 255, 255, 0) 60%);
+      transition: opacity 120ms ease;
+      z-index: 9000;
+    }
+
+    #flashOverlay.flash-on {
+      opacity: 1;
+    }
+
+    /* Фликер фары */
+    @keyframes headlightFlicker {
+      0%, 8% {
+        fill: #fff6a8;
+      }
+      10% {
+        fill: #ffffff;
+      }
+      14% {
+        fill: #ffe97a;
+      }
+      18% {
+        fill: #ffffff;
+      }
+      28% {
+        fill: #fff1a0;
+      }
+      32% {
+        fill: #ffffff;
+      }
+      40%, 100% {
+        fill: #fffbd1;
+      }
+    }
+
+    #headlight.flicker {
+      animation: headlightFlicker 360ms steps(14, end) 1;
+    }
+
+    #headlight.headlight-sequence {
+      animation: headlightSequence 920ms ease-out forwards;
+    }
+
+    @keyframes headlightSequence {
+      0%, 39% {
+        animation: headlightFlicker 360ms steps(14, end) 1;
+      }
+      40% {
+        fill: #fffbd1;
+      }
+      100% {
+        fill: #fffbd1;
+      }
+    }
+
+    /* Луч фары */
+    #headlight-beam.beam-sequence {
+      animation: beamSequence 920ms ease-out forwards;
+    }
+
+    @keyframes beamSequence {
+      0%, 39% {
+        opacity: 0;
+      }
+      40% {
+        opacity: 1;
+        animation: beamPulse 650ms ease-in-out forwards, beamSway 1200ms ease-in-out 1;
+      }
+      100% {
+        opacity: 0.9;
+      }
+    }
+
+    /* Вспышка фары */
+    #flashOverlay.flash-sequence {
+      animation: flashSequence 920ms ease-out forwards;
+    }
+
+    @keyframes flashSequence {
+      40% {
+        opacity: 1;
+      }
+      55% {
+        opacity: 0;
+      }
+      100% {
+        opacity: 0;
+      }
+    }
+
+    /* Фон под чертеж */
+    body.bp-active::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      background: linear-gradient(180deg, rgba(8, 18, 31, 0.95) 0%, rgba(10, 20, 38, 0.92) 100%),
+      repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.06) 0 1px, transparent 1px 24px),
+      repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.06) 0 1px, transparent 1px 24px);
+    }
+
+    /* Контент машины поверх фона */
+    #carWrapper {
+      position: relative;
+      z-index: 1;
+    }
+
+    /* Процесс чертежа */
+    #carSvg.bp .car-part,
+    #carSvg.bp .car-part * {
+      fill: transparent !important; 
+      stroke: #0b1f3a !important; 
+      stroke-width: 3;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    #carSvg.bp .car-part.draw,
+    #carSvg.bp .car-part.draw * {
+      stroke-dasharray: var(--dash, 1600);
+      stroke-dashoffset: var(--dash, 1600);
+      animation: bpDraw 1200ms ease-out forwards; 
+      animation-delay: var(--ad, 0ms); 
+    }
+
+    @keyframes bpDraw {
+      to {
+        stroke-dashoffset: 0;
+      }
+    }
+
+    #carSvg.reveal .car-part,
+    #carSvg.reveal .car-part * {
+      transition: fill 360ms ease, stroke 360ms ease, fill-opacity 360ms ease, stroke-opacity 360ms ease;
+    }
+
+    #carSvg.to-bp .car-part,
+    #carSvg.to-bp .car-part * {
+      transition: fill-opacity 420ms ease, stroke-opacity 420ms ease;
+      fill-opacity: 0; 
+      stroke-opacity: 1;
+    }
+
+    /* Заливка цветом */
+    #carSvg:not(.bp) .car-part,
+    #carSvg:not(.bp) .car-part * {
+      fill-opacity: 1;
+      stroke-opacity: 1; 
+    }
+
+  </style>
+</head>
+
+<body>
+<h1>Собери свой автомобиль</h1>
+<p class="subtitle">Кликните на деталь, чтобы добавить её в корзину</p>
+
+<div id="loadingOverlay">
+  <span class="loader"></span>
+  <p class="loading-text">Пожалуйста, подождите…</p>
+</div>
+
+<div id="flashOverlay" aria-hidden="true"></div>
+
+<!-- Финальный блок -->
+<div id="congrats" aria-live="polite" role="status">
+  <div class="congrats-content">
+    <div class="congrats-title">🎉 Вы собрали автомобиль!</div>
+    <img
+      class="congrats-image"
+      src="https://kartinki.pibig.info/uploads/posts/2023-04/1680616246_kartinki-pibig-info-p-priz-v-studiyu-kartinki-prikolnie-arti-5.jpg"
+      alt="Приз за сборку автомобиля"
+      loading="lazy"
+      decoding="async"
+    />
+    <button class="congrats-button" onclick="Ecwid.openPage('cart')">Перейти в корзину</button>
+  </div>
+</div>
+
+<div class="car-wrapper" id="carWrapper">
+  <svg id="carSvg" viewBox="0 0 630 330" preserveAspectRatio="xMidYMid meet" role="img">
+
+    <!-- Кузов -->
+    <rect class="car-part" id="body" x="60" y="120" width="510" height="105" rx="15" fill="#0056b3">
+      <title>Кузов автомобиля</title>
+    </rect>
+
+    <!-- Дверь -->
+    <g class="car-part" id="door" data-group="door">
+      <rect x="320" y="132" width="100" height="75" rx="10" fill="#3366cc" stroke="#003366" stroke-width="1">
+        <title>Дверь</title>
+      </rect>
+      <rect x="395" y="155" width="10" height="3" rx="1.5" fill="#003366"/>
+    </g>
+
+    <defs>
+      <!-- Градиент для окна -->
+      <linearGradient id="windowGradient" x1="0%" y1="0%" x2="0%" y2="100%">
+        <stop offset="0%" style="stop-color:#cce6ff; stop-opacity:0.8"/>
+        <stop offset="100%" style="stop-color:#99ccff; stop-opacity:0.4"/>
+      </linearGradient>
+
+      <!-- Свечение для фары -->
+      <filter id="headlightGlow" x="-50%" y="-50%" width="200%" height="200%">
+        <feGaussianBlur in="SourceGraphic" stdDeviation="3" result="blur"/>
+        <feMerge>
+          <feMergeNode in="blur"/>
+          <feMergeNode in="SourceGraphic"/>
+        </feMerge>
+      </filter>
+
+      <!-- Градиент светового конуса -->
+      <linearGradient id="headlightBeamGrad" x1="0%" y1="50%" x2="100%" y2="50%">
+        <stop offset="0%" stop-color="#fffbd1" stop-opacity="0.9"/>
+        <stop offset="60%" stop-color="#fffbd1" stop-opacity="0.25"/>
+        <stop offset="100%" stop-color="#fffbd1" stop-opacity="0"/>
+      </linearGradient>
+
+    </defs>
+
+    <!-- Окно -->
+    <polygon class="car-part" id="window" points="230,40 400,40 440,125 200,125" fill="url(#windowGradient)"
+             stroke="#0056b3" stroke-width="3">
+      <title>Окно</title>
+    </polygon>
+
+    <!-- Фара -->
+    <rect class="car-part" id="headlight" x="525" y="143" width="40" height="25" rx="4" fill="#ffeb3b" stroke="#003366"
+          stroke-width="1">
+      <title>Фара</title>
+    </rect>
+
+    <!-- Световой конус -->
+    <polygon id="headlight-beam"
+             class="headlight-beam"
+             points="565,143 630,120 630,190 565,170"
+
+             fill="url(#headlightBeamGrad)"
+             opacity="0"
+             filter="url(#headlightGlow)"/>
+
+    <!-- Переднее колесо -->
+    <circle class="car-part" id="front-wheel" data-group="wheel" cx="165" cy="240" r="36" fill="#333" stroke="#bbb"
+            stroke-width="6">
+      <title>Колёса</title>
+    </circle>
+
+    <!-- Заднее колесо -->
+    <circle class="car-part" id="back-wheel" data-group="wheel" cx="465" cy="240" r="36" fill="#333" stroke="#bbb"
+            stroke-width="6">
+      <title>Колёса</title>
+    </circle>
+
+  </svg>
+  <p id="message"></p>
+</div>
+
+<div id="cartSummary" class="cart-summary">
+  <div class="cart-item" data-key="body">Кузов: <span class="count">0</span> шт</div>
+  <div class="cart-item" data-key="wheel">Колеса: <span class="count">0</span> шт</div>
+  <div class="cart-item" data-key="headlight">Фара: <span class="count">0</span> шт</div>
+  <div class="cart-item" data-key="window">Окно: <span class="count">0</span> шт</div>
+  <div class="cart-item" data-key="door">Дверь: <span class="count">0</span> шт</div>
+</div>
+
+<div data-layout="MEDIUM_ICON_TITLE_COUNTER" data-show-empty-cart="TRUE" data-fixed="TRUE"
+     data-fixed-position="TOP_RIGHT" class="ec-cart-widget"></div>
+
+<script data-cfasync="false" type="text/javascript"
+        src="https://app.ecwid.com/script.js?15065012&data_platform=code&data_date=2025-11-03" charset="utf-8"></script>
+<script type="text/javascript"> Ecwid.init(); </script>
+
+<script>
+  const productMap = {
+    "body": {id: 795006695, name: "Кузов"},
+    "wheel": {id: 177819422, name: "Колеса"},
+    "headlight": {id: 795006698, name: "Фара"},
+    "window": {id: 795006701, name: "Окно"},
+    "door": {id: 357750306, name: "Дверь"}
+  };
+
+  const selectedParts = new Set();
+  const parts = document.querySelectorAll('.car-part');
+  const message = document.getElementById('message');
+  const carSvg = document.getElementById('carSvg');
+  const carWrapper = document.getElementById('carWrapper');
+  const congrats = document.getElementById('congrats');
+  const loadingOverlay = document.getElementById('loadingOverlay');
+  const subtitle = document.querySelector('.subtitle');
+  const h1 = document.querySelector('h1');
+  const wheels = document.querySelectorAll('.car-part[data-group="wheel"]');
+  const congratsTitle = document.querySelector('#congrats .congrats-title');
+  const congratsImage = document.querySelector('.congrats-image');
+  let processing = false;
+  let completionShown = false;
+
+  // Запуск Якубовича после финальной надписи
+  if (congratsTitle) {
+    congratsTitle.addEventListener('transitionend', (e) => {
+      if ((e.propertyName === 'transform' || e.propertyName === 'opacity') && congrats.classList.contains('slide-in')) {
+        congrats.classList.add('title-finished');
+      }
+    });
+  }
+
+  // Запуск кнопки после Якубовича
+  if (congratsImage) {
+    congratsImage.addEventListener('transitionend', (e) => {
+      if ((e.propertyName === 'transform' || e.propertyName === 'opacity') && congrats.classList.contains('title-finished')) {
+        congrats.classList.add('image-finished');
+      }
+    });
+  }
+
+  // Увеличение обоих колёс при наведении
+  wheels.forEach(wheel => {
+    wheel.addEventListener('mouseenter', () => wheels.forEach(w => w.style.transform = 'scale(1.05)'));
+    wheel.addEventListener('mouseleave', () => wheels.forEach(w => w.style.transform = 'scale(1)'));
+  });
+
+  // Управление оверлеем
+  function showLoading() {
+    loadingOverlay.classList.add('visible');
+  }
+
+  function hideLoading() {
+    loadingOverlay.classList.remove('visible');
+  }
+
+  // Работа счетчика
+  function updateCartSummary(cart) {
+    Object.entries(productMap).forEach(([key, value]) => {
+      const itemDiv = document.querySelector(`#cartSummary .cart-item[data-key="${key}"]`);
+      if (!itemDiv) return;
+
+      const cartItem = cart.items.find(i => i.product.id === value.id);
+      const count = cartItem ? cartItem.quantity : 0;
+
+      const countSpan = itemDiv.querySelector('span.count');
+      if (countSpan.textContent != count) {
+        countSpan.textContent = count;
+
+        itemDiv.classList.remove('updated');
+        void itemDiv.offsetWidth;
+        itemDiv.classList.add('updated');
+      }
+    });
+  }
+
+  // Финалочка
+  function showCompletionMessage() {
+    if (completionShown) return;
+    completionShown = true;
+
+    disableCarPartsInteraction();
+
+    // Скрываем сервисные тексты/заголовки
+    message.style.display = 'none';
+    if (subtitle) subtitle.classList.add('hidden');
+    if (h1) h1.classList.add('hidden');
+
+    // Скрываем счётчик
+    const cartSummary = document.getElementById('cartSummary');
+    if (cartSummary) cartSummary.classList.add('hidden');
+
+    playBlueprintThenLifeThenExit();
+  }
+
+  // Синк с корзиной
+  function syncWithCart(cart) {
+    const cartProductIds = cart.items.map(item => item.product.id);
+    selectedParts.clear();
+
+    Object.entries(productMap).forEach(([key, value]) => {
+      const isInCart = cartProductIds.includes(value.id);
+      if (isInCart) selectedParts.add(key);
+    });
+
+    updateCartSummary(cart);
+
+    // Финалочка, если все 5 уникальных деталей в корзине
+    if (selectedParts.size === 5) {
+      showCompletionMessage();
+    } else {
+      // возвращаем всё обратно
+      enableCarPartsInteraction();
+      completionShown = false;
+
+      carWrapper.classList.add('returning');
+      void carWrapper.offsetWidth;
+
+      carWrapper.classList.remove('move-right');
+      congrats.classList.remove('slide-in');
+      congrats.classList.remove('title-finished');
+      congrats.classList.remove('image-finished');
+      resetHeadlights();
+      const svg = document.getElementById('carSvg');
+      svg.classList.remove('bp', 'reveal');
+      parts.forEach(p => p.classList.remove('draw'));
+      carSvg.style.display = 'block';
+      message.style.display = 'block';
+      if (subtitle) subtitle.classList.remove('hidden');
+      if (h1) h1.classList.remove('hidden');
+
+      const cartSummary = document.getElementById('cartSummary');
+      if (cartSummary) cartSummary.classList.remove('hidden');
+    }
+  }
+
+  // Чертеж
+  function computeStrokeLength(el) {
+    try {
+      if (typeof el.getTotalLength === 'function') return Math.ceil(el.getTotalLength());
+    } catch (e) {
+    }
+    return 1600;
+  }
+
+  // Вход в чертеж 
+  function enterBlueprintPhase() {
+    const svg = document.getElementById('carSvg');
+    svg.classList.add('to-bp');
+
+    return new Promise(resolve => {
+      rafDelay(420, () => {
+        svg.classList.add('bp');
+
+        const targets = svg.querySelectorAll('.car-part');
+        let i = 0;
+        targets.forEach(part => {
+          const Lp = computeStrokeLength(part);
+          part.style.setProperty('--dash', `${Lp}`);
+          part.style.setProperty('--ad', `${i * 60}ms`); 
+          part.classList.add('draw');
+
+          const children = part.querySelectorAll('*');
+          children.forEach((ch, k) => {
+            const Lc = computeStrokeLength(ch);
+            ch.style.setProperty('--dash', `${Lc}`);
+            ch.style.setProperty('--ad', `${(i * 60) + k * 30}ms`);
+            ch.classList.add('draw');
+          });
+          i++;
+        });
+
+        // ждём окончания самой длинной анимации
+        const total = 1200 + i * 60 + 120;
+        rafDelay(total, resolve);
+      });
+    });
+  }
+
+  // Заливка цветом после чертежа
+  function revealRealCar() {
+    const svg = document.getElementById('carSvg');
+    svg.classList.add('reveal');
+
+    const drawn = svg.querySelectorAll('.car-part.draw, .car-part .draw');
+    drawn.forEach(n => n.classList.remove('draw'));
+
+    return new Promise(resolve => {
+      rafDelay(520, () => {
+        svg.classList.remove('bp');
+        svg.classList.remove('to-bp');
+        resolve();
+      });
+    });
+  }
+
+  // Анимация фары и светового луча
+  function playHeadlights(done) {
+    const headlight = document.getElementById('headlight');
+    const beam = document.getElementById('headlight-beam');
+    const flash = document.getElementById('flashOverlay');
+    if (!headlight) {
+      done?.();
+      return;
+    }
+
+    headlight.classList.add('headlight-sequence');
+    if (beam) beam.classList.add('beam-sequence');
+    if (flash) flash.classList.add('flash-sequence');
+
+    rafDelay(920, () => {
+      headlight.classList.remove('headlight-sequence');
+      if (beam) beam.classList.remove('beam-sequence');
+      if (flash) flash.classList.remove('flash-sequence');
+      done?.();
+    });
+  }
+
+  // Очередность анимаций
+  async function playBlueprintThenLifeThenExit() {
+    // Чертёж
+    await enterBlueprintPhase();
+    // Заливка цветом
+    await revealRealCar();
+    // Свет фар
+    await new Promise(res => rafDelay(1200, () => playHeadlights(res)));
+    // Финальный блок
+    carWrapper.classList.add('move-right');
+    congrats.classList.add('slide-in');
+  }
+
+  // Сбросить к исходному состоянию машины
+  function resetHeadlights() {
+    const headlight = document.getElementById('headlight');
+    const beam = document.getElementById('headlight-beam');
+    const flash = document.getElementById('flashOverlay');
+    if (headlight) {
+      headlight.classList.remove('headlight-on', 'flicker');
+      headlight.setAttribute('fill', '#ffeb3b');
+    }
+    if (beam) {
+      beam.classList.remove('beam-on');
+      beam.style.opacity = '0';
+    }
+    if (flash) {
+      flash.classList.remove('flash-on');
+      flash.style.opacity = '0';
+    }
+    const svg = document.getElementById('carSvg');
+    svg.classList.remove('bp', 'to-bp', 'reveal');
+    const drawn = svg.querySelectorAll('.car-part.draw, .car-part .draw');
+    drawn.forEach(n => n.classList.remove('draw'));
+  }
+
+  // Добавление товара в корзину
+  function addProductToCart(productKey) {
+    const product = productMap[productKey];
+    if (!product) {
+      message.textContent = '⚠️ Неизвестная деталь';
+      return;
+    }
+    const productId = product.id;
+
+    processing = true;
+    showLoading();
+
+    Ecwid.Cart.addProduct({
+      id: productId,
+      quantity: 1,
+      callback: function (success, product, cart) {
+        hideLoading();
+        processing = false;
+
+        if (success) {
+          message.innerHTML = `<span class="auto-hide">✅ Вы добавили: ${productMap[productKey].name}</span>`;
+        } else {
+          message.innerHTML = `<span class="auto-hide">⚠️ Не удалось добавить деталь в корзину</span>`;
+        }
+      }
+    });
+  }
+
+  // Детали машины
+  parts.forEach(part => {
+    part.setAttribute('tabindex', '0');
+    part.setAttribute('role', 'button');
+    part.setAttribute('aria-label', productMap[part.dataset.group || part.id]?.name || 'Деталь автомобиля');
+    part.addEventListener('click', handlePartClick);
+    part.addEventListener('keydown', handlePartKeydown);
+  });
+
+  // Спиннер при загрузке страницы
+  document.addEventListener("DOMContentLoaded", () => {
+    showLoading();
+  });
+
+  Ecwid.OnAPILoaded.add(function () {
+    Ecwid.Cart.get(syncWithCart);
+
+    Ecwid.OnCartChanged.add(function (cart) {
+      syncWithCart(cart);
+    });
+
+    // скрываем спиннер, когда Ecwid загрузился и корзина синхронизирована
+    hideLoading();
+  });
+
+  // Защита от мультикликов
+  function addPartInCart(part) {
+    if (processing) return;
+    const partName = part.dataset.group || part.id;
+    addProductToCart(partName);
+  }
+
+  // Отключение интерактивности деталей машины
+  function disableCarPartsInteraction() {
+    parts.forEach(part => {
+      part.style.pointerEvents = 'none';
+      part.removeEventListener('click', handlePartClick);
+      part.removeEventListener('keydown', handlePartKeydown);
+    });
+  }
+
+  // Восстановление интерактивности деталей машины
+  function enableCarPartsInteraction() {
+    parts.forEach(part => {
+      part.style.pointerEvents = 'auto';
+      part.addEventListener('click', handlePartClick);
+      part.addEventListener('keydown', handlePartKeydown);
+    });
+  }
+
+  function handlePartClick() {
+    addPartInCart(this);
+  }
+
+  function handlePartKeydown(event) {
+    if (event.key === 'Enter' || event.key === ' ') {
+      event.preventDefault();
+      addPartInCart(this);
+    }
+  }
+
+  // Обёртка requestAnimationFrame
+  function rafDelay(ms, fn) {
+    let frameCount = 0;
+    const frameDuration = 1000 / 60; 
+    const framesNeeded = Math.ceil(ms / frameDuration);
+
+    function loop() {
+      frameCount++;
+      if (frameCount >= framesNeeded) {
+        fn();
+      } else {
+        requestAnimationFrame(loop);
+      }
+    }
+
+    requestAnimationFrame(loop);
+  }
+</script>
+
+</body>
+</html>
